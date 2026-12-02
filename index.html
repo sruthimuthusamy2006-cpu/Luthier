@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>G0795 – Luthier Stroboscope</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Metamorphous&family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas" width="1024" height="576"></canvas>
+
+    <!-- Top In-Game HUD -->
+    <div id="hud-overlay" class="ui-layer hidden">
+      <!-- Left Panel: Game Title, Level & Checkpoint Status -->
+      <div class="hud-panel hud-left">
+        <div class="hud-title-badge">
+          <span class="hud-game-title">LUTHIER STROBOSCOPE</span>
+          <span class="hud-level-tag" id="hud-level-text">Level 1: The Artisan's Workshop</span>
+        </div>
+        <div class="checkpoint-status-pill" id="checkpoint-status-pill" title="Checkpoint Status">
+          <span class="cp-dot"></span>
+          <span id="checkpoint-status-text">CP: START</span>
+        </div>
+      </div>
+
+      <!-- Center Panel: Vitality & Dual Batteries -->
+      <div class="hud-panel hud-center">
+        <!-- Vitality (3 Hearts) -->
+        <div class="hud-health-container">
+          <span class="hud-label">VITALITY:</span>
+          <div id="hearts-container" class="hearts-row">
+            <span class="heart active">♥</span>
+            <span class="heart active">♥</span>
+            <span class="heart active">♥</span>
+          </div>
+        </div>
+
+        <!-- Dual Battery Dash System -->
+        <div class="hud-batteries-container">
+          <!-- Battery A -->
+          <div class="battery-meter" id="battery-a-meter">
+            <div class="battery-label-row">
+              <span class="battery-tag">CELL-A</span>
+              <span class="battery-val" id="battery-a-val">100%</span>
+            </div>
+            <div class="battery-track">
+              <div class="battery-fill" id="battery-a-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <!-- Battery B -->
+          <div class="battery-meter" id="battery-b-meter">
+            <div class="battery-label-row">
+              <span class="battery-tag">CELL-B</span>
+              <span class="battery-val" id="battery-b-val">100%</span>
+            </div>
+            <div class="battery-track">
+              <div class="battery-fill" id="battery-b-fill" style="width: 100%;"></div>
+            </div>
+          </div>
+          <!-- Dash Availability Badge -->
+          <div class="dash-status-pill" id="dash-status-pill">
+            <span class="dash-status-dot"></span>
+            <span id="dash-status-text">DASH READY</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Score, High Score & Pause -->
+      <div class="hud-panel hud-right">
+        <div class="hud-score-box">
+          <span class="hud-label">RESONANCE:</span>
+          <span id="score-display" class="hud-value">0000</span>
+        </div>
+        <div class="hud-high-score-box">
+          <span class="hud-sub-label">HI:</span>
+          <span id="hud-high-score" class="hud-high-val">0000</span>
+        </div>
+        <button id="hud-pause-btn" class="mini-btn" title="Pause Game (Esc)">⏸</button>
+      </div>
+    </div>
+
+    <!-- In-Game Floating Interaction Prompt (Stroboscope E trigger) -->
+    <div id="interaction-prompt" class="interaction-bubble hidden">
+      <div class="prompt-key">E</div>
+      <div class="prompt-text">ACTIVATE STROBOSCOPE <span class="prompt-timer-sub">(FREEZE 5s)</span></div>
+    </div>
+
+    <!-- Active Stroboscope Global Countdown Indicator -->
+    <div id="strobe-active-indicator" class="strobe-timer-banner hidden">
+      <span class="strobe-icon">⚙</span>
+      <span>STROBOSCOPE RESONANCE ACTIVE: <strong id="strobe-timer-sec">5.0s</strong></span>
+    </div>
+
+    <!-- Controls Ribbon at Bottom of Screen during gameplay -->
+    <div id="controls-ribbon" class="ui-layer hidden">
+      <span>[A] / [◄] Left</span>
+      <span class="sep">•</span>
+      <span>[D] / [►] Right</span>
+      <span class="sep">•</span>
+      <span>[SPACE] / [▲] Jump</span>
+      <span class="sep">•</span>
+      <span>[SHIFT] Dash</span>
+      <span class="sep">•</span>
+      <span>[E] Stroboscope</span>
+      <span class="sep">•</span>
+      <span>[ESC] / [P] Pause</span>
+    </div>
+
+    <!-- 1. PROFESSIONAL MAIN MENU -->
+    <div id="menu-screen" class="ui-screen active">
+      <div class="ornate-frame menu-box">
+        <div class="gear-accent top-left">⚙</div>
+        <div class="gear-accent top-right">⚙</div>
+        <div class="gear-accent bottom-left">⚙</div>
+        <div class="gear-accent bottom-right">⚙</div>
+
+        <div class="menu-header">
+          <h1 class="main-title">LUTHIER<br><span class="highlight">STROBOSCOPE</span></h1>
+          <p class="tagline">An Acoustic Steampunk Platformer</p>
+        </div>
+
+        <div class="menu-divider">
+          <span class="divider-line"></span>
+          <span class="divider-icon">𝄞</span>
+          <span class="divider-line"></span>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-play" class="brass-btn primary-btn">
+            <span class="btn-text">PLAY WORKSHOP</span>
+            <span class="btn-glow"></span>
+          </button>
+          <button id="btn-level-select" class="brass-btn">
+            <span class="btn-text">LEVEL SELECTION</span>
+          </button>
+          <button id="btn-instructions" class="brass-btn">
+            <span class="btn-text">INSTRUCTIONS & CRAFT</span>
+          </button>
+          <button id="btn-sound-toggle" class="brass-btn">
+            <span class="btn-text">SOUND: <span id="sound-status-text">ON</span></span>
+          </button>
+          <button id="btn-credits" class="brass-btn">
+            <span class="btn-text">CREDITS</span>
+          </button>
+        </div>
+
+        <div class="menu-footer">
+          <span id="menu-high-score-display">HIGH SCORE: 0000 • UNLOCKED: 1/3 WORKSHOPS</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. LEVEL SELECTION SCREEN -->
+    <div id="level-select-screen" class="ui-screen modal hidden">
+      <div class="ornate-frame level-select-box">
+        <div class="modal-header">
+          <h2>WORKSHOP ARCHIVES</h2>
+          <p class="modal-subtitle">Select a calibrated musical workshop level</p>
+        </div>
+
+        <div class="level-cards-container">
+          <!-- Level 1 Card -->
+          <div class="level-card unlocked" id="card-level-1" data-level="1">
+            <div class="card-glow"></div>
+            <div class="card-badge">LEVEL 1 • BEGINNER</div>
+            <h3 class="card-title">The Artisan's Workshop</h3>
+            <p class="card-desc">Master fundamental movement, platforming, jumping, dash, and initial stroboscope gear freezing.</p>
+            <div class="card-specs">
+              <span>Length: 2800px</span>
+              <span>10 Notes</span>
+              <span>1 Stroboscope</span>
+            </div>
+            <div class="card-action">
+              <button class="brass-btn small-btn card-play-btn" data-level="1">ENTER WORKSHOP</button>
+            </div>
+          </div>
+
+          <!-- Level 2 Card -->
+          <div class="level-card locked" id="card-level-2" data-level="2">
+            <div class="card-glow"></div>
+            <div class="card-badge">LEVEL 2 • INTERMEDIATE</div>
+            <h3 class="card-title">The Mechanical Workshop</h3>
+            <p class="card-desc">Complex cog mechanisms, moving cable platforms, falling rosin hazards, and resonant string barriers.</p>
+            <div class="card-specs">
+              <span>Length: 3800px</span>
+              <span>13 Notes</span>
+              <span>2 Stroboscopes</span>
+            </div>
+            <div class="card-action">
+              <button class="brass-btn small-btn card-play-btn" data-level="2" disabled>LOCKED</button>
+            </div>
+          </div>
+
+          <!-- Level 3 Card -->
+          <div class="level-card locked" id="card-level-3" data-level="3">
+            <div class="card-glow"></div>
+            <div class="card-badge">LEVEL 3 • MASTER</div>
+            <h3 class="card-title">The Grand Luthier Workshop</h3>
+            <p class="card-desc">The ultimate workshop: interconnected multi-stroboscope grids, moving piston platforms, dual string barriers, and the final exit chamber.</p>
+            <div class="card-specs">
+              <span>Length: 4400px</span>
+              <span>16 Notes</span>
+              <span>3 Stroboscopes</span>
+            </div>
+            <div class="card-action">
+              <button class="brass-btn small-btn card-play-btn" data-level="3" disabled>LOCKED</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-back-from-levels" class="brass-btn small-btn">
+            <span class="btn-text">RETURN TO MAIN MENU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. INSTRUCTIONS SCREEN -->
+    <div id="instructions-modal" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box instructions-modal-box">
+        <h2>WORKSHOP CONTROLS & CRAFT GUIDE</h2>
+        <div class="instructions-scrollable">
+          <!-- Controls Table -->
+          <table class="controls-table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Keyboard Control</th>
+                <th>Function</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Move Left</strong></td>
+                <td><span class="key-badge">A / ◄</span></td>
+                <td>Traverse leftward across wooden workbenches</td>
+              </tr>
+              <tr>
+                <td><strong>Move Right</strong></td>
+                <td><span class="key-badge">D / ►</span></td>
+                <td>Traverse rightward towards the exit chamber</td>
+              </tr>
+              <tr>
+                <td><strong>Jump</strong></td>
+                <td><span class="key-badge">SPACE / ▲</span></td>
+                <td>Ascend onto elevated platforms, soundboards, and frozen gears</td>
+              </tr>
+              <tr>
+                <td><strong>Dash</strong></td>
+                <td><span class="key-badge">SHIFT</span></td>
+                <td>Burst dash across hazardous chasms. Alternates Cell-A and Cell-B</td>
+              </tr>
+              <tr>
+                <td><strong>Stroboscope</strong></td>
+                <td><span class="key-badge">E</span></td>
+                <td>Freeze nearby spinning gears & harmonise string barriers for 5s</td>
+              </tr>
+              <tr>
+                <td><strong>Pause</strong></td>
+                <td><span class="key-badge">ESC / P</span></td>
+                <td>Freeze all clockwork, hazards, and timers</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Gameplay Guide -->
+          <div class="lore-box">
+            <p><strong>MECHANICAL WORKSHOP SURVIVAL & HARMONICS:</strong></p>
+            <p>• <strong>Spinning Gears:</strong> Rotating cog teeth deal 1 heart of damage on contact! Press <span class="highlight">E</span> near a Stroboscope Machine to freeze them into safe, solid platforms for 5 seconds.</p>
+            <p>• <strong>Dual Battery System:</strong> Cell-A and Cell-B power your dash thrust. When idle, cells naturally recharge. Avoid exhausting both batteries before wide chasms.</p>
+            <p>• <strong>Dissonant String Barriers:</strong> High-tension resonant strings block passageways. Activating the connected stroboscope will harmonise the strings into transparent golden sound, allowing you to walk right through.</p>
+            <p>• <strong>Checkpoints & Notes:</strong> Touch amber tuning beacon posts to register your respawn position. Collect floating musical notes for +10 resonance points each.</p>
+          </div>
+        </div>
+
+        <button id="btn-close-instructions" class="brass-btn small-btn">
+          <span class="btn-text" id="btn-close-instructions-text">RETURN TO MENU</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4. CREDITS MODAL -->
+    <div id="credits-modal" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box mini-modal">
+        <h2>WORKSHOP CREDITS</h2>
+        <div class="credits-content">
+          <p class="credits-title">G0795 – LUTHIER STROBOSCOPE</p>
+          <p class="credits-sub">Acoustic Steampunk 2D Platformer</p>
+          <div class="credits-divider"></div>
+          <div class="credit-row">
+            <span class="credit-role">Game Design & Code:</span>
+            <span class="credit-name">Antigravity 2D Platformer Studio</span>
+          </div>
+          <div class="credit-row">
+            <span class="credit-role">Audio Synthesizer:</span>
+            <span class="credit-name">Pure Procedural Web Audio API</span>
+          </div>
+          <div class="credit-row">
+            <span class="credit-role">Art & Visual Engine:</span>
+            <span class="credit-name">Procedural HTML5 Canvas Architecture</span>
+          </div>
+          <div class="credit-row">
+            <span class="credit-role">Typography:</span>
+            <span class="credit-name">Cinzel & Outfit (Google Fonts)</span>
+          </div>
+        </div>
+        <button id="btn-close-credits" class="brass-btn small-btn">
+          <span class="btn-text">RETURN TO MENU</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5. PAUSE MENU -->
+    <div id="pause-screen" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box mini-modal">
+        <h2>MACHINERY PAUSED</h2>
+        <p class="pause-tagline">Clockwork and acoustics are frozen in time</p>
+        <div class="menu-actions vertical">
+          <button id="btn-resume" class="brass-btn primary-btn">
+            <span class="btn-text">RESUME WORK</span>
+          </button>
+          <button id="btn-restart" class="brass-btn">
+            <span class="btn-text">RESTART LEVEL</span>
+          </button>
+          <button id="btn-pause-instructions" class="brass-btn">
+            <span class="btn-text">INSTRUCTIONS</span>
+          </button>
+          <button id="btn-pause-sound" class="brass-btn">
+            <span class="btn-text">SOUND: <span id="pause-sound-status-text">ON</span></span>
+          </button>
+          <button id="btn-quit" class="brass-btn">
+            <span class="btn-text">RETURN TO MENU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. GAME OVER SCREEN -->
+    <div id="game-over-screen" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box mini-modal danger-frame">
+        <h2 class="danger-title">WORKSHOP FAILURE</h2>
+        <p class="pause-tagline">All vitality was depleted in the machinery</p>
+        <div class="stats-summary">
+          <div class="stat-item">
+            <span class="stat-name">CURRENT LEVEL:</span>
+            <span id="gameover-level-name" class="stat-val">Level 1</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">FINAL RESONANCE:</span>
+            <span id="gameover-score" class="stat-val">0000</span>
+          </div>
+        </div>
+        <div class="menu-actions vertical">
+          <button id="btn-gameover-restart" class="brass-btn primary-btn">
+            <span class="btn-text">RESTART LEVEL</span>
+          </button>
+          <button id="btn-gameover-level-select" class="brass-btn">
+            <span class="btn-text">LEVEL SELECTION</span>
+          </button>
+          <button id="btn-gameover-menu" class="brass-btn">
+            <span class="btn-text">MAIN MENU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 7. LEVEL COMPLETION SCREEN -->
+    <div id="level-complete-screen" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box">
+        <div class="strobe-glow-indicator"></div>
+        <h2 class="victory-title" id="lc-title-text">WORKSHOP TUNED!</h2>
+        <p class="victory-subtitle" id="lc-sub-text">The acoustic chamber has achieved perfect resonance.</p>
+
+        <div class="stats-summary">
+          <div class="stat-item">
+            <span class="stat-name">LEVEL COMPLETED:</span>
+            <span id="lc-level-name" class="stat-val highlight">Level 1</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">LEVEL RESONANCE EARNED:</span>
+            <span id="lc-score-val" class="stat-val">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">NOTES COLLECTED:</span>
+            <span id="lc-notes-val" class="stat-val">10 / 10</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">VITALITY REMAINING:</span>
+            <span id="lc-hearts-val" class="stat-val">3 / 3</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-lc-next" class="brass-btn primary-btn">
+            <span class="btn-text" id="btn-lc-next-text">PROCEED TO NEXT WORKSHOP</span>
+          </button>
+          <button id="btn-lc-replay" class="brass-btn">
+            <span class="btn-text">REPLAY LEVEL</span>
+          </button>
+          <button id="btn-lc-levels" class="brass-btn">
+            <span class="btn-text">LEVEL SELECTION</span>
+          </button>
+          <button id="btn-lc-menu" class="brass-btn">
+            <span class="btn-text">MAIN MENU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8. FINAL VICTORY SCREEN (All 3 Levels Mastered) -->
+    <div id="victory-screen" class="ui-screen modal hidden">
+      <div class="ornate-frame modal-box grand-victory-box">
+        <div class="victory-banner-crest">𝄞 ⚙ 𝄞</div>
+        <h2 class="victory-title grand-title">MASTER LUTHIER VICTORY!</h2>
+        <p class="victory-subtitle">All Three Acoustic Workshops Calibrated into Pure Harmony!</p>
+
+        <div class="stats-summary">
+          <div class="stat-item">
+            <span class="stat-name">TOTAL CUMULATIVE RESONANCE:</span>
+            <span id="victory-final-score" class="stat-val highlight">0000</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">WORKSHOPS MASTERED:</span>
+            <span class="stat-val highlight">3 / 3 WORKSHOPS</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">TOTAL HARMONIC NOTES:</span>
+            <span id="victory-total-notes" class="stat-val">39 / 39</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-name">ACOUSTIC RANK:</span>
+            <span class="stat-val highlight">GRAND CONCERT MASTER</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btn-victory-replay-all" class="brass-btn primary-btn">
+            <span class="btn-text">PLAY AGAIN (FROM LEVEL 1)</span>
+          </button>
+          <button id="btn-victory-level-select" class="brass-btn">
+            <span class="btn-text">LEVEL SELECTION</span>
+          </button>
+          <button id="btn-victory-menu" class="brass-btn">
+            <span class="btn-text">MAIN MENU</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Banners -->
+    <div id="checkpoint-banner" class="notification-banner hidden">
+      <span>⚙ CHECKPOINT CALIBRATED: Respawn Position Saved!</span>
+    </div>
+    <div id="respawn-banner" class="notification-banner danger hidden">
+      <span id="respawn-banner-text">Mechanism impact! Respawning at checkpoint...</span>
+    </div>
+
+    <!-- Responsive Touch Controls (Shown on touch/mobile devices during gameplay) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-group-left">
+        <button id="touch-left" class="touch-btn" aria-label="Move Left">◄</button>
+        <button id="touch-right" class="touch-btn" aria-label="Move Right">►</button>
+      </div>
+      <div class="touch-group-right">
+        <button id="touch-interact" class="touch-btn touch-action" aria-label="Activate Stroboscope">E</button>
+        <button id="touch-dash" class="touch-btn touch-action" aria-label="Dash">DASH</button>
+        <button id="touch-jump" class="touch-btn touch-jump" aria-label="Jump">▲</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
